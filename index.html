@@ -240,6 +240,10 @@ h1,h2,h3,h4,.display{font-family:'Fraunces',serif;}
   padding:10px 13px;border-radius:12px;border:1.5px solid var(--line);background:#fff;outline:none;resize:vertical;
 }
 .field input[type="date"]{height:40px;line-height:1.2;}
+.date-clear-wrap{display:flex;gap:6px;align-items:center;}
+.date-clear-wrap input[type="date"]{flex:1;min-width:0;}
+.date-clear-btn{flex-shrink:0;width:36px;height:36px;border-radius:50%;background:none;border:1.5px solid var(--line);color:var(--ink-soft);font-size:14px;cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center;transition:.15s;}
+.date-clear-btn:hover{color:var(--rosewood);background:var(--blush-deep);border-color:var(--blush-deep);}
 .field textarea{min-height:64px;font-weight:500;}
 .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--petal);}
 .mood-picker{display:flex;gap:9px;flex-wrap:wrap;}
@@ -1239,8 +1243,8 @@ h1,h2,h3,h4,.display{font-family:'Fraunces',serif;}
               <span data-v="1">⭐</span><span data-v="2">⭐</span><span data-v="3">⭐</span><span data-v="4">⭐</span><span data-v="5">⭐</span>
             </div>
           </div>
-          <div class="field"><label>Data de início</label><input type="date" id="bStartDate"></div>
-          <div class="field" style="margin-bottom:0;"><label>Data de conclusão</label><input type="date" id="bFinishDate"></div>
+          <div class="field"><label>Data de início</label><div class="date-clear-wrap"><input type="date" id="bStartDate"><button type="button" class="date-clear-btn" title="Limpar data" onclick="document.getElementById('bStartDate').value=''">✕</button></div></div>
+          <div class="field" style="margin-bottom:0;"><label>Data de conclusão</label><div class="date-clear-wrap"><input type="date" id="bFinishDate"><button type="button" class="date-clear-btn" title="Limpar data" onclick="document.getElementById('bFinishDate').value=''">✕</button></div></div>
           <div id="rereadRow" style="display:none;margin-top:14px;">
             <button class="btn btn-sage btn-sm" type="button" onclick="markReread()">🔁 Já li de novo? Marcar releitura</button>
             <div id="readHistoryInfo" style="font-size:11.5px;color:var(--ink-soft);margin-top:6px;"></div>
@@ -1259,8 +1263,8 @@ h1,h2,h3,h4,.display{font-family:'Fraunces',serif;}
       <div class="form-col">
         <div class="form-section form-section-featured">
           <div class="form-section-title">🗓️ Planejamento de leitura <span style="font-weight:500;color:var(--ink-soft);font-size:11.5px;">(opcional)</span></div>
-          <div class="field"><label>Início planejado</label><input type="date" id="bPlanStart"></div>
-          <div class="field"><label>Fim planejado</label><input type="date" id="bPlanEnd"></div>
+          <div class="field"><label>Início planejado</label><div class="date-clear-wrap"><input type="date" id="bPlanStart"><button type="button" class="date-clear-btn" title="Limpar data" onclick="document.getElementById('bPlanStart').value=''">✕</button></div></div>
+          <div class="field"><label>Fim planejado</label><div class="date-clear-wrap"><input type="date" id="bPlanEnd"><button type="button" class="date-clear-btn" title="Limpar data" onclick="document.getElementById('bPlanEnd').value=''">✕</button></div></div>
           <div class="field-row" style="margin-bottom:0;">
             <div class="field"><label>Mês que quero ler</label>
               <select id="bPlanMonth"><option value="">Nenhum</option></select>
@@ -1801,10 +1805,34 @@ const MONTHS_FULL_PT = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','J
 document.querySelectorAll('.navbtn').forEach(btn=>{
   btn.addEventListener('click', ()=> goToPage(btn.dataset.page));
 });
+/* qual página está visível agora — usado por renderAll() pra não re-renderizar o app inteiro
+   a cada edição (isso é o que causava a lentidão/travadas conforme a estante crescia). */
+let currentPageId = 'inicio';
+/* cada página só precisa ser redesenhada quando está visível (ou quando se torna visível) —
+   não a cada vez que QUALQUER coisa é salva em QUALQUER lugar do app. */
+const PAGE_RENDER_MAP = {
+  inicio: [renderInicio],
+  jardim: [renderJardim],
+  estante: [renderEstante],
+  desejos: [renderTbrPage],
+  wishlist: [renderWishlistPage],
+  diario: [renderDiarioPage],
+  autoras: [renderAutoras],
+  sagas: [renderSagas],
+  tags: [renderTags],
+  prateleiras: [renderShelves],
+  favoritos: [renderFavoritos],
+  metas: [renderGoalsPage],
+  desafios: [renderChallenges],
+  estatisticas: [renderEstatisticas],
+  citacoes: [renderCitacoes],
+  mais: [renderStorageInfo]
+};
 function goToPage(page){
   document.querySelectorAll('.overlay.open').forEach(ov=> ov.classList.remove('open'));
   document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active', b.dataset.page===page));
   document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active', p.id==='page-'+page));
+  currentPageId = page;
   renderAll();
   window.scrollTo(0, 0);
 }
@@ -1812,14 +1840,15 @@ function goToPage(page){
 /* ============ RENDER ALL ============ */
 function renderAll(){
   // cada seção roda isolada: se uma travar com um erro (por causa de algum dado específico
-  // de um livro, por exemplo), as seções seguintes — como o calendário do Diário — continuam
-  // sendo atualizadas normalmente, em vez de pararem tudo no meio silenciosamente.
-  const steps = [
-    renderInicio, renderEstante, renderTbrPage, renderWishlistPage, renderAutoras,
-    renderSagas, renderTags, renderShelves, renderGoalsPage, renderFavoritos,
-    renderEstatisticas, renderSidebarGoal, renderCitacoes, renderDiarioPage,
-    renderJardim, renderStorageInfo
-  ];
+  // de um livro, por exemplo), as seções seguintes continuam sendo atualizadas normalmente,
+  // em vez de pararem tudo no meio silenciosamente.
+  // só renderiza a página que está visível no momento (+ a meta na barra lateral, que aparece
+  // sempre) — renderizar as outras 14 páginas escondidas a cada clique/edição era desperdício
+  // puro e é a causa mais provável da lentidão. Quando a pessoa navega para outra página,
+  // goToPage() já chama renderAll() de novo com a página nova, então nada fica desatualizado.
+  try{ renderSidebarGoal(); }
+  catch(err){ console.error('Jardim Literário: erro ao renderizar "renderSidebarGoal" —', err); }
+  const steps = PAGE_RENDER_MAP[currentPageId] || [];
   steps.forEach(fn=>{
     try{ fn(); }
     catch(err){ console.error(`Jardim Literário: erro ao renderizar "${fn.name}" —`, err); }
@@ -2992,8 +3021,8 @@ function renderBookDetail(b){
             <div class="detail-star-rating">${[1,2,3,4,5].map(v=>`<span data-v="${v}" class="${(b.rating||0)>=v?'on':''}" onclick="setDetailRating('${b.id}',${v})">⭐</span>`).join('')}</div>
           </div>
           <div class="grid2" style="margin-bottom:0;">
-            <div class="field" style="margin-bottom:0;"><label>Data de início</label><input type="date" value="${b.startDate||''}" onchange="updateDetailPlanField('${b.id}','startDate',this.value)"></div>
-            <div class="field" style="margin-bottom:0;"><label>Data de conclusão</label><input type="date" value="${b.finishDate||''}" onchange="updateDetailFinishDate('${b.id}',this.value)"></div>
+            <div class="field" style="margin-bottom:0;"><label>Data de início</label><div class="date-clear-wrap"><input type="date" value="${b.startDate||''}" onchange="updateDetailPlanField('${b.id}','startDate',this.value)"><button type="button" class="date-clear-btn" title="Limpar data" onclick="updateDetailPlanField('${b.id}','startDate','')">✕</button></div></div>
+            <div class="field" style="margin-bottom:0;"><label>Data de conclusão</label><div class="date-clear-wrap"><input type="date" value="${b.finishDate||''}" onchange="updateDetailFinishDate('${b.id}',this.value)"><button type="button" class="date-clear-btn" title="Limpar data" onclick="updateDetailFinishDate('${b.id}','')">✕</button></div></div>
           </div>
           ${hist.length>1?`<div style="font-size:11.5px;color:var(--ink-soft);margin-top:14px;">Você já leu este livro ${hist.length}x: ${hist.map(h=>fmtDate(h.date)).join(', ')}</div>`:''}
           ${b.status==='lido'?`<button class="btn btn-sage btn-sm" type="button" style="margin-top:14px;" onclick="markDetailReread('${b.id}')">🔁 Já li de novo? Marcar releitura</button>`:''}
@@ -3001,8 +3030,8 @@ function renderBookDetail(b){
         <div class="form-section form-section-featured">
           <div class="form-section-title">🗓️ Planejamento &amp; metas de progresso</div>
           <div class="grid2" style="margin-bottom:16px;">
-            <div class="field" style="margin-bottom:0;"><label>Início planejado</label><input type="date" value="${b.planStart||''}" onchange="updateDetailPlanField('${b.id}','planStart',this.value)"></div>
-            <div class="field" style="margin-bottom:0;"><label>Fim planejado</label><input type="date" value="${b.planEnd||''}" onchange="updateDetailPlanField('${b.id}','planEnd',this.value)"></div>
+            <div class="field" style="margin-bottom:0;"><label>Início planejado</label><div class="date-clear-wrap"><input type="date" value="${b.planStart||''}" onchange="updateDetailPlanField('${b.id}','planStart',this.value)"><button type="button" class="date-clear-btn" title="Limpar data" onclick="updateDetailPlanField('${b.id}','planStart','')">✕</button></div></div>
+            <div class="field" style="margin-bottom:0;"><label>Fim planejado</label><div class="date-clear-wrap"><input type="date" value="${b.planEnd||''}" onchange="updateDetailPlanField('${b.id}','planEnd',this.value)"><button type="button" class="date-clear-btn" title="Limpar data" onclick="updateDetailPlanField('${b.id}','planEnd','')">✕</button></div></div>
           </div>
           <div class="field-row" style="margin-bottom:0;">
             <div class="field"><label>Mês que quero ler</label>
@@ -3357,7 +3386,9 @@ function updateDetailProgressField(bookId, field, value){
   if(!b) return;
   b[field] = Number(value)||0;
   if(b.totalPages>0 && b.currentPage>b.totalPages) b.currentPage = b.totalPages;
-  checkAutoComplete(b, localDateStr(new Date()));
+  // só registra total de páginas / página atual aqui — não muda status nem data automaticamente.
+  // o status e as datas só mudam quando a própria pessoa define isso (seletor de status, campos de data,
+  // ou ao registrar um avanço de leitura de fato pelo diário/registro rápido).
   save();
   renderBookDetail(b);
   renderAll();
@@ -4260,9 +4291,10 @@ function getReadingPeriodsForMonth(year, month){
     }
   });
   DB.books.forEach(b=>{
-    // 'lido' e 'lendo' já geram sua própria barra no laço acima (com startDate/finishDate);
-    // sem essa exclusão, um livro em leitura que ainda guarda planStart/planEnd apareceria duas vezes.
-    if(b.status!=='lido' && b.status!=='lendo' && b.planStart && b.planEnd){
+    // enquanto o livro está "lendo", mostra a barra planejada JUNTO com a barra real de progresso
+    // (pra comparar o que foi planejado com o que está acontecendo de fato). Só esconde a barra
+    // planejada quando o livro já foi finalizado ("lido") — aí só a data real importa.
+    if(b.status!=='lido' && b.planStart && b.planEnd){
       const start = new Date(b.planStart+'T00:00:00');
       const end = new Date(b.planEnd+'T00:00:00');
       if(start<=monthEnd && end>=monthStart){

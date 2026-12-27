@@ -1526,7 +1526,8 @@ h1,h2,h3,h4,.display{font-family:'Fraunces',serif;}
         <button class="btn btn-primary" onclick="openChallengeModal()">+ Novo desafio</button>
       </div>
       <div class="vine-divider"></div>
-      <div id="challengeList"></div>
+      <input type="text" id="challengeSearchBox" placeholder="🔎 Buscar desafio..." oninput="renderChallenges()" style="width:100%;margin-bottom:16px;font-family:'Quicksand',sans-serif;font-weight:600;font-size:13px;padding:10px 14px;border-radius:14px;border:1.5px solid var(--line);outline:none;">
+      <div class="list-grid" id="challengeList"></div>
     </div>
 
     <!-- ===== FAVORITOS ===== -->
@@ -5547,22 +5548,26 @@ function challengeProgress(c){
 function renderChallenges(){
   const el = document.getElementById('challengeList');
   if(!el) return;
-  if(!DB.challenges || DB.challenges.length===0){
-    el.innerHTML = `<div class="empty-state" style="padding:20px;">Nenhum desafio criado ainda. Que tal um "5 livros de fantasia"? 🌷</div>`;
+  el.classList.remove('person-grid'); el.classList.add('list-grid');
+  const q = (document.getElementById('challengeSearchBox')?.value||'').toLowerCase().trim();
+  let list = (DB.challenges||[]).slice();
+  if(q) list = list.filter(c=> (c.title||'').toLowerCase().includes(q));
+  if(list.length===0){
+    el.innerHTML = `<div class="card empty-state" style="grid-column:1/-1;"><div class="big">🎯</div>${q?'Nenhum desafio encontrado.':'Nenhum desafio criado ainda. Que tal um "5 livros de fantasia"? 🌷'}</div>`;
     return;
   }
-  el.innerHTML = `<div class="card diary-lines">` + DB.challenges.map(c=>{
+  el.innerHTML = list.map(c=>{
     const done = challengeProgress(c);
     const pct = Math.min(100, Math.round((done/c.target)*100));
     const bits = [c.year, c.genre, c.tag?'#'+c.tag:'', c.author, c.language].filter(Boolean);
-    return `<div class="dbl-item" style="align-items:flex-start;cursor:pointer;border-bottom:1px solid var(--line);border-radius:0;" onclick="openChallengeDetail('${c.id}')">
-      <div style="flex:1;">
-        <div class="dbl-title">🎯 ${esc(c.title)} ${done>=c.target?'🏆':''}</div>
-        <div class="dbl-sub">${done}/${c.target} livros${bits.length?' · '+bits.map(esc).join(' · '):''}</div>
-        <div class="vine-track" style="margin-top:6px;height:8px;"><div class="vine-fill" style="width:${pct}%"></div></div>
-      </div>
-    </div>`;
-  }).join('') + `</div>`;
+    let books = getCriteriaBooks(c);
+    books = books.filter(b=>b.status==='lido').concat(books.filter(b=>b.status!=='lido'));
+    return listCardHtml({
+      icon:'🎯', name:c.title+(done>=c.target?' 🏆':''), books,
+      sub:`${done}/${c.target} livros${bits.length?' · '+bits.map(esc).join(' · '):''}`, pct,
+      onclick:`openChallengeDetail('${c.id}')`
+    });
+  }).join('');
 }
 
 /* ============ METAS (múltiplas simultâneas) ============ */
@@ -6988,8 +6993,8 @@ function listCardHtml(opt){
     <div class="lc-covers">${pick.length ? pick.map(b=>`<div class="lc-cov">${coverHtml(b,'cover')}</div>`).join('') : `<div class="lc-empty">${opt.icon||'📚'}</div>`}</div>
     <div class="lc-body">
       <div class="lc-title">${opt.icon?opt.icon+' ':''}${esc(opt.name)}</div>
-      <div class="lc-sub">${books.length} livro${books.length===1?'':'s'} · ${read} lido${read===1?'':'s'}${avg?` · ⭐ ${avg}`:''}</div>
-      <div class="vine-track" style="height:7px;"><div class="vine-fill" style="width:${p}%"></div></div>
+      <div class="lc-sub">${opt.sub || `${books.length} livro${books.length===1?'':'s'} · ${read} lido${read===1?'':'s'}${avg?` · ⭐ ${avg}`:''}`}</div>
+      <div class="vine-track" style="height:7px;"><div class="vine-fill" style="width:${opt.pct!=null?opt.pct:p}%"></div></div>
     </div></div>`;
 }
 function listStatsHtml(books, active, clickable){

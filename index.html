@@ -7537,29 +7537,37 @@ async function drawYearStory(ctx, year){
   bigCard(70, String(D.n), D.n===1?'livro concluído':'livros concluídos'); bigCard(553, fmtN(D.pages), 'páginas somadas');
   const sm = [{v:D.ppd?fmtN(D.ppd):'–', l:'páginas por dia'},{v:D.avg?'★ '+D.avg.toFixed(1).replace('.',','):'–', l:'nota média'},{v:String(D.countries||'–'), l:D.countries===1?'país lido':'países lidos'}];
   sm.forEach((it,i)=>{ const w=(940-44)/3, x=70+i*(w+22); storyPanel(ctx,x,576,w,128,34); ctx.textAlign='center'; ctx.fillStyle=rose; ctx.font='700 54px Fraunces, Georgia, serif'; ctx.fillText(it.v, x+w/2, 644); ctx.fillStyle=soft; ctx.font='700 22px Quicksand, Arial, sans-serif'; ctx.fillText(it.l.toUpperCase(), x+w/2, 684); });
-  // autor(a)
-  storyPanel(ctx,70,738,940,158,40);
-  ctx.textAlign='center'; ctx.fillStyle=sageD; ctx.font='700 25px Quicksand, Arial, sans-serif'; try{ ctx.letterSpacing='2px'; }catch(e){}
-  ctx.fillText('✍️ AUTOR(A) MAIS LIDO(A)', 540, 784); try{ ctx.letterSpacing='0px'; }catch(e){}
-  ctx.fillStyle = rose; ctx.font='600 52px Fraunces, Georgia, serif';
-  let an = D.topAuthor ? D.topAuthor[0] : '–'; while(ctx.measureText(an).width>860 && an.length>4) an = an.slice(0,-2);
-  ctx.fillText(an + (D.topAuthor && an!==D.topAuthor[0] ? '…' : ''), 540, 846);
-  if(D.topAuthor){ const cc = getAuthorCountry(D.topAuthor[0]); ctx.fillStyle=soft; ctx.font='600 28px Quicksand, Arial, sans-serif';
-    ctx.fillText(`${D.topAuthor[1]} livro${D.topAuthor[1]===1?'':'s'} no ano${cc?` · ${countryName(cc)}`:''}`, 540, 882); }
-  // gêneros
-  storyPanel(ctx,70,930,940,200,40); storyPanelTitle(ctx,'🎭 Gêneros favoritos',114,982);
+  // autor(a) + gêneros, lado a lado
+  const rowY = 738, rowH = 250, colW = 458;
+  storyPanel(ctx,70,rowY,colW,rowH,40);
+  ctx.fillStyle = rose; ctx.font='600 46px Fraunces, Georgia, serif'; ctx.textAlign='center';
+  const aName = D.topAuthor ? D.topAuthor[0] : '–';
+  let aLines = wrapLines(ctx, aName, colW-64, 2);
+  if(aLines.join(' ').length < aName.length) aLines[aLines.length-1] = aLines[aLines.length-1].replace(/\s*\S*$/,'') + '…';
+  const used = 136 + (aLines.length-1)*52, y0 = rowY + (rowH-used)/2, cx = 70+colW/2;
+  ctx.fillStyle=sageD; ctx.font='700 23px Quicksand, Arial, sans-serif'; try{ ctx.letterSpacing='2px'; }catch(e){}
+  ctx.fillText('✍️ AUTOR(A) MAIS LIDO(A)', cx, y0+22); try{ ctx.letterSpacing='0px'; }catch(e){}
+  ctx.fillStyle = rose; ctx.font='600 46px Fraunces, Georgia, serif';
+  aLines.forEach((ln,k)=> ctx.fillText(ln, cx, y0+84+k*52));
+  if(D.topAuthor){ const cc = getAuthorCountry(D.topAuthor[0]); ctx.fillStyle=soft; ctx.font='600 26px Quicksand, Arial, sans-serif';
+    ctx.fillText(`${D.topAuthor[1]} livro${D.topAuthor[1]===1?'':'s'} no ano${cc?` · ${countryName(cc)}`:''}`, cx, y0+84+(aLines.length-1)*52+46); }
+  const gx0 = 70+colW+24;
+  storyPanel(ctx,gx0,rowY,colW,rowH,40); storyPanelTitle(ctx,'🎭 Gêneros favoritos',gx0+34,rowY+62);
   const pal = [rose, petalD, petal];
   D.genres.forEach(([g,p],i)=>{
-    const y = 1030 + i*38;
-    ctx.textAlign='left'; ctx.fillStyle=ink; ctx.font='700 27px Quicksand, Arial, sans-serif'; ctx.fillText(g, 114, y+8);
-    rrPath(ctx,364,y-12,480,22,11); ctx.fillStyle=blushD; ctx.fill();
-    rrPath(ctx,364,y-12,Math.max(22,480*p/100),22,11); ctx.fillStyle=pal[i]; ctx.fill();
-    ctx.textAlign='right'; ctx.fillStyle=pal[i]; ctx.fillText(p+'%', 966, y+8);
+    const y = rowY + 124 + i*46;
+    ctx.textAlign='left'; ctx.fillStyle=ink; ctx.font='700 24px Quicksand, Arial, sans-serif';
+    let gl = g; while(ctx.measureText(gl).width>128 && gl.length>3) gl = gl.slice(0,-2);
+    ctx.fillText(gl + (gl!==g?'…':''), gx0+34, y+8);
+    const bx = gx0+34+140, bw2 = 170;
+    rrPath(ctx,bx,y-10,bw2,20,10); ctx.fillStyle=blushD; ctx.fill();
+    rrPath(ctx,bx,y-10,Math.max(20,bw2*p/100),20,10); ctx.fillStyle=pal[i]; ctx.fill();
+    ctx.textAlign='right'; ctx.fillStyle=pal[i]; ctx.fillText(p+'%', gx0+colW-30, y+8);
   });
   // meses
-  storyPanel(ctx,70,1164,940,224,40);
-  storyPanelTitle(ctx,`📅 Mês mais lido: ${MONTHS_FULL_PT[D.best]} · ${D.months[D.best]} livro${D.months[D.best]===1?'':'s'}`,114,1216);
-  const mmax = Math.max(1,...D.months), bw = 50, bg = (852-12*bw)/11, base = 1364;
+  storyPanel(ctx,70,1028,940,240,40);
+  storyPanelTitle(ctx,`📅 Mês mais lido: ${MONTHS_FULL_PT[D.best]} · ${D.months[D.best]} livro${D.months[D.best]===1?'':'s'}`,114,1086);
+  const mmax = Math.max(1,...D.months), bw = 50, bg = (852-12*bw)/11, base = 1238;
   D.months.forEach((v,i)=>{
     const x = 114 + i*(bw+bg), h = v ? Math.max(8, v/mmax*74) : 0;
     if(h){ rrPath(ctx,x,base-34-h,bw,h,10); ctx.fillStyle = i===D.best ? rose : blushD; ctx.fill(); }
@@ -7568,14 +7576,14 @@ async function drawYearStory(ctx, year){
   });
   // mais bem avaliados — capas menores, com respiro entre elas
   if(D.tops.length){
-    const yy = 1422, cw = 138, ch = 207, gap = 40, ph = 76+ch+74;
-    storyPanel(ctx,70,yy,940,ph,40); storyPanelTitle(ctx,'🏆 Os mais bem avaliados',114,yy+52);
+    const yy = 1308, cw = 146, ch = 219, gap = 32, ph = 84+ch+80;
+    storyPanel(ctx,70,yy,940,ph,40); storyPanelTitle(ctx,'🏆 Os mais bem avaliados',114,yy+56);
     const imgs = await Promise.all(D.tops.map(c=> loadStoryImg(getCoverSrc(c.book))));
     const n = D.tops.length, rowW = n*cw+(n-1)*gap, x0 = 540-rowW/2;
     D.tops.forEach((c,i)=>{
       const x = x0+i*(cw+gap);
-      drawStoryCover(ctx, imgs[i], c.book, x, yy+82, cw, ch, 12);
-      ctx.textAlign='center'; ctx.fillStyle='#E3A33B'; ctx.font='700 22px Arial, sans-serif'; ctx.fillText(starsStr(D.rating(c)), x+cw/2, yy+82+ch+42);
+      drawStoryCover(ctx, imgs[i], c.book, x, yy+88, cw, ch, 12);
+      ctx.textAlign='center'; ctx.fillStyle='#E3A33B'; ctx.font='700 22px Arial, sans-serif'; ctx.fillText(starsStr(D.rating(c)), x+cw/2, yy+88+ch+46);
     });
   }
   storyFooter(ctx);

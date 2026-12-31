@@ -7524,80 +7524,62 @@ async function drawYearStory(ctx, year){
   ctx.textAlign='center'; ctx.textBaseline='alphabetic';
   ctx.fillStyle = sageD; ctx.font='700 30px Quicksand, Arial, sans-serif';
   try{ ctx.letterSpacing='7px'; }catch(e){}
-  ctx.fillText('🌷  JARDIM LITERÁRIO', 540, 100);
+  ctx.fillText('🌷  JARDIM LITERÁRIO', 540, 104);
   try{ ctx.letterSpacing='0px'; }catch(e){}
-  ctx.fillStyle = rose; ctx.font='italic 600 170px Fraunces, Georgia, serif'; ctx.fillText(String(year), 540, 262);
-  ctx.fillStyle = soft; ctx.font='600 40px Quicksand, Arial, sans-serif'; ctx.fillText('seu ano em livros', 540, 316);
+  ctx.fillStyle = rose; ctx.font='italic 600 170px Fraunces, Georgia, serif'; ctx.fillText(String(year), 540, 272);
+  ctx.fillStyle = soft; ctx.font='600 40px Quicksand, Arial, sans-serif'; ctx.fillText('seu ano em livros', 540, 330);
   if(!D.n){
     ctx.font='600 46px Quicksand, Arial, sans-serif'; ctx.fillText('Nenhum livro concluído', 540, 900); ctx.fillText('neste ano ainda 🌱', 540, 970);
     storyFooter(ctx); return;
   }
   // números grandes
-  const bigCard = (x,v,l)=>{ storyPanel(ctx,x,350,457,170,40); ctx.textAlign='center'; ctx.fillStyle=rose; ctx.font='700 92px Fraunces, Georgia, serif'; ctx.fillText(v, x+228, 452); ctx.fillStyle=soft; ctx.font='700 25px Quicksand, Arial, sans-serif'; ctx.fillText(l.toUpperCase(), x+228, 495); };
+  const bigCard = (x,v,l)=>{ storyPanel(ctx,x,376,457,170,40); ctx.textAlign='center'; ctx.fillStyle=rose; ctx.font='700 92px Fraunces, Georgia, serif'; ctx.fillText(v, x+228, 468); ctx.fillStyle=soft; ctx.font='700 25px Quicksand, Arial, sans-serif'; ctx.fillText(l.toUpperCase(), x+228, 515); };
   bigCard(70, String(D.n), D.n===1?'livro concluído':'livros concluídos'); bigCard(553, fmtN(D.pages), 'páginas somadas');
   const sm = [{v:D.ppd?fmtN(D.ppd):'–', l:'páginas por dia'},{v:D.avg?'★ '+D.avg.toFixed(1).replace('.',','):'–', l:'nota média'},{v:String(D.countries||'–'), l:D.countries===1?'país lido':'países lidos'}];
-  sm.forEach((it,i)=>{ const w=(940-44)/3, x=70+i*(w+22); storyPanel(ctx,x,540,w,124,34); ctx.textAlign='center'; ctx.fillStyle=rose; ctx.font='700 54px Fraunces, Georgia, serif'; ctx.fillText(it.v, x+w/2, 606); ctx.fillStyle=soft; ctx.font='700 22px Quicksand, Arial, sans-serif'; ctx.fillText(it.l.toUpperCase(), x+w/2, 644); });
+  sm.forEach((it,i)=>{ const w=(940-44)/3, x=70+i*(w+22); storyPanel(ctx,x,576,w,128,34); ctx.textAlign='center'; ctx.fillStyle=rose; ctx.font='700 54px Fraunces, Georgia, serif'; ctx.fillText(it.v, x+w/2, 644); ctx.fillStyle=soft; ctx.font='700 22px Quicksand, Arial, sans-serif'; ctx.fillText(it.l.toUpperCase(), x+w/2, 684); });
   // autor(a)
-  storyPanel(ctx,70,684,940,146,40);
+  storyPanel(ctx,70,738,940,158,40);
   ctx.textAlign='center'; ctx.fillStyle=sageD; ctx.font='700 25px Quicksand, Arial, sans-serif'; try{ ctx.letterSpacing='2px'; }catch(e){}
-  ctx.fillText('✍️ AUTOR(A) MAIS LIDO(A)', 540, 725); try{ ctx.letterSpacing='0px'; }catch(e){}
+  ctx.fillText('✍️ AUTOR(A) MAIS LIDO(A)', 540, 784); try{ ctx.letterSpacing='0px'; }catch(e){}
   ctx.fillStyle = rose; ctx.font='600 52px Fraunces, Georgia, serif';
   let an = D.topAuthor ? D.topAuthor[0] : '–'; while(ctx.measureText(an).width>860 && an.length>4) an = an.slice(0,-2);
-  ctx.fillText(an + (D.topAuthor && an!==D.topAuthor[0] ? '…' : ''), 540, 783);
+  ctx.fillText(an + (D.topAuthor && an!==D.topAuthor[0] ? '…' : ''), 540, 846);
   if(D.topAuthor){ const cc = getAuthorCountry(D.topAuthor[0]); ctx.fillStyle=soft; ctx.font='600 28px Quicksand, Arial, sans-serif';
-    ctx.fillText(`${D.topAuthor[1]} livro${D.topAuthor[1]===1?'':'s'} no ano${cc?` · ${countryName(cc)}`:''}`, 540, 819); }
+    ctx.fillText(`${D.topAuthor[1]} livro${D.topAuthor[1]===1?'':'s'} no ano${cc?` · ${countryName(cc)}`:''}`, 540, 882); }
   // gêneros
-  storyPanel(ctx,70,850,940,176,40); storyPanelTitle(ctx,'🎭 Gêneros favoritos',110,894);
+  storyPanel(ctx,70,930,940,200,40); storyPanelTitle(ctx,'🎭 Gêneros favoritos',114,982);
   const pal = [rose, petalD, petal];
   D.genres.forEach(([g,p],i)=>{
-    const y = 925 + i*34;
-    ctx.textAlign='left'; ctx.fillStyle=ink; ctx.font='700 27px Quicksand, Arial, sans-serif'; ctx.fillText(g, 110, y+8);
-    rrPath(ctx,360,y-12,490,22,11); ctx.fillStyle=blushD; ctx.fill();
-    rrPath(ctx,360,y-12,Math.max(22,490*p/100),22,11); ctx.fillStyle=pal[i]; ctx.fill();
-    ctx.textAlign='right'; ctx.fillStyle=pal[i]; ctx.fillText(p+'%', 970, y+8);
+    const y = 1030 + i*38;
+    ctx.textAlign='left'; ctx.fillStyle=ink; ctx.font='700 27px Quicksand, Arial, sans-serif'; ctx.fillText(g, 114, y+8);
+    rrPath(ctx,364,y-12,480,22,11); ctx.fillStyle=blushD; ctx.fill();
+    rrPath(ctx,364,y-12,Math.max(22,480*p/100),22,11); ctx.fillStyle=pal[i]; ctx.fill();
+    ctx.textAlign='right'; ctx.fillStyle=pal[i]; ctx.fillText(p+'%', 966, y+8);
   });
   // meses
-  storyPanel(ctx,70,1046,940,212,40);
-  storyPanelTitle(ctx,`📅 Mês mais lido: ${MONTHS_FULL_PT[D.best]} · ${D.months[D.best]} livro${D.months[D.best]===1?'':'s'}`,110,1090);
-  const mmax = Math.max(1,...D.months), bw = 54, bg = (860-12*bw)/11, base = 1222;
+  storyPanel(ctx,70,1164,940,224,40);
+  storyPanelTitle(ctx,`📅 Mês mais lido: ${MONTHS_FULL_PT[D.best]} · ${D.months[D.best]} livro${D.months[D.best]===1?'':'s'}`,114,1216);
+  const mmax = Math.max(1,...D.months), bw = 50, bg = (852-12*bw)/11, base = 1364;
   D.months.forEach((v,i)=>{
-    const x = 110 + i*(bw+bg), h = v ? Math.max(8, v/mmax*70) : 0;
-    if(h){ rrPath(ctx,x,base-26-h,bw,h,10); ctx.fillStyle = i===D.best ? rose : blushD; ctx.fill(); }
-    ctx.textAlign='center'; ctx.fillStyle=rose; ctx.font='700 22px Quicksand, Arial, sans-serif'; if(v) ctx.fillText(String(v), x+bw/2, base-26-h-6);
-    ctx.fillStyle=soft; ctx.font='700 22px Quicksand, Arial, sans-serif'; ctx.fillText(MONTHS_PT[i].slice(0,1).toUpperCase(), x+bw/2, base-2);
+    const x = 114 + i*(bw+bg), h = v ? Math.max(8, v/mmax*74) : 0;
+    if(h){ rrPath(ctx,x,base-34-h,bw,h,10); ctx.fillStyle = i===D.best ? rose : blushD; ctx.fill(); }
+    ctx.textAlign='center'; ctx.fillStyle=rose; ctx.font='700 22px Quicksand, Arial, sans-serif'; if(v) ctx.fillText(String(v), x+bw/2, base-34-h-8);
+    ctx.fillStyle=soft; ctx.font='700 22px Quicksand, Arial, sans-serif'; ctx.fillText(MONTHS_PT[i].slice(0,1).toUpperCase(), x+bw/2, base-6);
   });
-  // mais bem avaliados
-  let yy = 1278;
+  // mais bem avaliados — capas menores, com respiro entre elas
   if(D.tops.length){
-    const cw = 160, ch = 240, gap = (820 - 5*cw)/4, ph = 50+ch+58;
-    storyPanel(ctx,70,yy,940,ph,40); storyPanelTitle(ctx,'🏆 Os mais bem avaliados',110,yy+40);
+    const yy = 1422, cw = 138, ch = 207, gap = 40, ph = 76+ch+74;
+    storyPanel(ctx,70,yy,940,ph,40); storyPanelTitle(ctx,'🏆 Os mais bem avaliados',114,yy+52);
     const imgs = await Promise.all(D.tops.map(c=> loadStoryImg(getCoverSrc(c.book))));
     const n = D.tops.length, rowW = n*cw+(n-1)*gap, x0 = 540-rowW/2;
     D.tops.forEach((c,i)=>{
       const x = x0+i*(cw+gap);
-      drawStoryCover(ctx, imgs[i], c.book, x, yy+58, cw, ch, 12);
-      ctx.textAlign='center'; ctx.fillStyle='#E3A33B'; ctx.font='700 26px Arial, sans-serif'; ctx.fillText(starsStr(D.rating(c)), x+cw/2, yy+58+ch+36);
-    });
-    yy += ph + 20;
-  }
-  // mais longo / mais curto
-  if(D.longest && D.shortest && D.longest!==D.shortest){
-    const items = [['Mais longo',D.longest],['Mais curto',D.shortest]];
-    const imgs = await Promise.all(items.map(([,c])=> loadStoryImg(getCoverSrc(c.book))));
-    const mw = 459, mh = 1800-yy>150?Math.min(160,1800-yy):150;
-    items.forEach(([lbl,c],i)=>{
-      const x = 70 + i*(mw+22);
-      storyPanel(ctx,x,yy,mw,mh,34);
-      const cw2 = (mh-28)/1.5; drawStoryCover(ctx, imgs[i], c.book, x+16, yy+14, cw2, mh-28, 8);
-      const tx = x+16+cw2+18; ctx.textAlign='left'; ctx.fillStyle=sageD; ctx.font='700 21px Quicksand, Arial, sans-serif'; ctx.fillText(lbl.toUpperCase(), tx, yy+44);
-      ctx.fillStyle=ink; ctx.font='600 27px Fraunces, Georgia, serif';
-      wrapLines(ctx, c.book.title||'', mw-(tx-x)-16, 2).forEach((ln,k)=> ctx.fillText(ln, tx, yy+82+k*32));
-      ctx.fillStyle=soft; ctx.font='600 22px Quicksand, Arial, sans-serif'; ctx.fillText(`${fmtN(c.book.totalPages)} páginas`, tx, yy+mh-22);
+      drawStoryCover(ctx, imgs[i], c.book, x, yy+82, cw, ch, 12);
+      ctx.textAlign='center'; ctx.fillStyle='#E3A33B'; ctx.font='700 22px Arial, sans-serif'; ctx.fillText(starsStr(D.rating(c)), x+cw/2, yy+82+ch+42);
     });
   }
   storyFooter(ctx);
 }
-
 async function renderStory(){
   const mySeq = (storyState.seq = (storyState.seq||0)+1);
   document.getElementById('storyMonthLbl').textContent = storyState.tab==='year' ? String(storyState.year) : `${MONTHS_FULL_PT[storyState.month]} ${storyState.year}`;
